@@ -1,0 +1,146 @@
+{
+    "conditions": [
+        {
+            "field": "phone",
+            "operator": "exists"
+        }
+    ],
+    "deduplication": {
+        "key_fields": [
+            "email",
+            "phone"
+        ],
+        "window_hours": 72
+    },
+    "description": "Instant WhatsApp reply for clinic appointment enquiries, owner alert for hot leads, then a gentle follow-up sequence. Quiet hours 22:00-08:00 Asia/Karachi.",
+    "name": "Clinic Lead Follow-Up",
+    "quiet_hours": {
+        "allow_owner_alert": true,
+        "end": "08:00",
+        "start": "22:00"
+    },
+    "scoring": {
+        "rules": [
+            {
+                "field": "service_interest",
+                "operator": "exists",
+                "points": 20,
+                "reason": "named a treatment"
+            },
+            {
+                "field": "message",
+                "operator": "contains",
+                "points": 25,
+                "reason": "asked for an appointment",
+                "value": "appointment"
+            },
+            {
+                "field": "message",
+                "operator": "contains",
+                "points": 25,
+                "reason": "urgent case",
+                "value": "urgent"
+            },
+            {
+                "field": "budget",
+                "operator": "gte",
+                "points": 20,
+                "reason": "budget >= PKR 5,000",
+                "value": 5000
+            },
+            {
+                "field": "source",
+                "operator": "eq",
+                "points": 10,
+                "reason": "came from Google search",
+                "value": "google"
+            }
+        ],
+        "thresholds": {
+            "hot": 70,
+            "warm": 40
+        }
+    },
+    "steps": [
+        {
+            "channel": "whatsapp",
+            "id": "instant-reply",
+            "template": "Assalam-o-Alaikum {{first_name}}, thank you for contacting {{business_name}}. We received your enquiry about {{service_interest}} and will confirm your appointment slot shortly.",
+            "type": "instant_reply"
+        },
+        {
+            "channel": "whatsapp",
+            "id": "hot-lead-alert",
+            "template": "Hot clinic lead: {{name}} ({{phone}}) wants {{service_interest}}. Score {{score}}. Message: {{message}}",
+            "type": "owner_alert",
+            "when": [
+                {
+                    "field": "grade",
+                    "operator": "eq",
+                    "value": "hot"
+                }
+            ]
+        },
+        {
+            "id": "mark-contacted",
+            "status": "contacted",
+            "type": "update_status"
+        },
+        {
+            "id": "tag",
+            "tags": [
+                "clinic",
+                "website-lead"
+            ],
+            "type": "tag_lead"
+        },
+        {
+            "id": "follow-ups",
+            "steps": [
+                {
+                    "channel": "whatsapp",
+                    "hours": 4,
+                    "template": "Hi {{first_name}}, just checking \u2014 would you like us to book your {{service_interest}} appointment today?"
+                },
+                {
+                    "channel": "whatsapp",
+                    "days": 1,
+                    "template": "Hi {{first_name}}, {{business_name}} has a few slots open this week for {{service_interest}}. Reply YES and we will reserve one for you."
+                },
+                {
+                    "channel": "sms",
+                    "days": 3,
+                    "template": "Last reminder from {{business_name}}: reply to this message if you still need {{service_interest}}. Take care, {{first_name}}."
+                }
+            ],
+            "type": "follow_up_sequence"
+        },
+        {
+            "fields": [
+                "id",
+                "name",
+                "email",
+                "phone",
+                "source",
+                "service_interest",
+                "budget",
+                "score",
+                "grade",
+                "status",
+                "tags"
+            ],
+            "format": "csv",
+            "id": "export",
+            "type": "crm_export"
+        }
+    ],
+    "timezone": "Asia/Karachi",
+    "trigger": {
+        "source": "website",
+        "type": "form_submit"
+    },
+    "variables": {
+        "business_name": "City Care Clinic",
+        "owner_name": "Dr. Ahmed"
+    }
+}

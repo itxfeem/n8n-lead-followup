@@ -1,0 +1,165 @@
+{
+    "deduplication": {
+        "key_fields": [
+            "email",
+            "phone"
+        ],
+        "window_hours": 168
+    },
+    "description": "For a small digital agency: instant email reply, hot-lead owner alert with a call task, branching by budget, and a 3-touch follow-up sequence.",
+    "name": "Agency Lead Follow-Up",
+    "quiet_hours": {
+        "allow_owner_alert": false,
+        "end": "08:00",
+        "start": "22:00"
+    },
+    "scoring": {
+        "rules": [
+            {
+                "field": "budget",
+                "operator": "gte",
+                "points": 40,
+                "reason": "budget >= PKR 100,000",
+                "value": 100000
+            },
+            {
+                "field": "budget",
+                "operator": "gte",
+                "points": 20,
+                "reason": "budget >= PKR 50,000",
+                "value": 50000
+            },
+            {
+                "field": "company",
+                "operator": "exists",
+                "points": 15,
+                "reason": "has a company"
+            },
+            {
+                "field": "service_interest",
+                "operator": "in",
+                "points": 15,
+                "reason": "core service",
+                "value": [
+                    "website",
+                    "ecommerce",
+                    "automation"
+                ]
+            },
+            {
+                "field": "source",
+                "operator": "eq",
+                "points": 20,
+                "reason": "referral lead",
+                "value": "referral"
+            }
+        ],
+        "thresholds": {
+            "hot": 70,
+            "warm": 40
+        }
+    },
+    "steps": [
+        {
+            "channel": "email",
+            "id": "instant-reply",
+            "template": "Hi {{first_name}}, thanks for reaching out to {{business_name}} about {{service_interest}}. {{owner_name}} will review your project and reply with next steps within one working day.",
+            "type": "instant_reply"
+        },
+        {
+            "conditions": [
+                {
+                    "field": "grade",
+                    "operator": "eq",
+                    "value": "hot"
+                }
+            ],
+            "else": [
+                {
+                    "tags": [
+                        "nurture"
+                    ],
+                    "type": "tag_lead"
+                },
+                {
+                    "status": "nurturing",
+                    "type": "update_status"
+                }
+            ],
+            "id": "budget-branch",
+            "then": [
+                {
+                    "channel": "whatsapp",
+                    "template": "Hot agency lead: {{name}} from {{company}} wants {{service_interest}}, budget PKR {{budget}}, score {{score}}. Call {{phone}} today.",
+                    "type": "owner_alert"
+                },
+                {
+                    "tags": [
+                        "hot",
+                        "call-today"
+                    ],
+                    "type": "tag_lead"
+                },
+                {
+                    "status": "qualified",
+                    "type": "update_status"
+                }
+            ],
+            "type": "condition"
+        },
+        {
+            "days": 1,
+            "id": "wait-a-day",
+            "type": "wait"
+        },
+        {
+            "id": "follow-ups",
+            "steps": [
+                {
+                    "channel": "email",
+                    "hours": 0,
+                    "template": "Hi {{first_name}}, floating this to the top of your inbox \u2014 shall we schedule a short call about your {{service_interest}} project?"
+                },
+                {
+                    "channel": "whatsapp",
+                    "days": 2,
+                    "template": "Hi {{first_name}}, {{owner_name}} from {{business_name}} here. Happy to share examples of similar {{service_interest}} work if useful."
+                },
+                {
+                    "channel": "email",
+                    "days": 4,
+                    "template": "Hi {{first_name}}, closing the loop for now. Reply anytime and we will pick up your {{service_interest}} enquiry straight away."
+                }
+            ],
+            "type": "follow_up_sequence"
+        },
+        {
+            "fields": [
+                "id",
+                "name",
+                "company",
+                "email",
+                "phone",
+                "source",
+                "service_interest",
+                "budget",
+                "score",
+                "grade",
+                "status",
+                "tags"
+            ],
+            "format": "csv",
+            "id": "export",
+            "type": "crm_export"
+        }
+    ],
+    "timezone": "Asia/Karachi",
+    "trigger": {
+        "source": "landing-page",
+        "type": "webhook"
+    },
+    "variables": {
+        "business_name": "PixelWorks Studio",
+        "owner_name": "Faheem"
+    }
+}
