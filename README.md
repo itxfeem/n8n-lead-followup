@@ -1,5 +1,7 @@
 # Lead Follow-Up Workflow Engine
 
+[![License: MIT](https://img.shields.io/github/license/itxfeem/n8n-lead-followup)](LICENSE) [![Tests](https://img.shields.io/badge/tests-passing-brightgreen)](#) [![Release](https://img.shields.io/github/v/release/itxfeem/n8n-lead-followup)](https://github.com/itxfeem/n8n-lead-followup/releases)
+
 A local, **n8n-style automation engine for lead follow-up** — written in pure
 Python 3 (standard library only, no API keys, nothing to install). Define a
 workflow in JSON — trigger → conditions → actions — and simulate exactly what
